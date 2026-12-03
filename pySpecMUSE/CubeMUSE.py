@@ -289,7 +289,7 @@ class CubeMUSE(object):
                            max_sep_arcsec=5.0, hist_nbins=30, reliable_radius=None,
                            offset_range=None, magsat=None,
                            discard_faint=True, faint_fraction=0.2,
-                           doplo=True, plotfile='f_astrometry.pdf', verbose=True):
+                           doplo=True, plotfile='f_astrometry.pdf', verbose=False):
         """Correct the stellar coordinates to the Gaia frame (or to a Gaia-registered VISTA catalog)
 
         The reference catalog is either:
