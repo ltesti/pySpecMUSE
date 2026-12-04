@@ -70,4 +70,31 @@ directory.
    corrected_flux = field.stars[0].corrected_spectrum
 
 Use the same small aperture radius for the correction and extraction.
-See :doc:`astrometry` if you also need registered sky coordinates.
+
+Calibrate the fluxes and write the spectra
+------------------------------------------
+
+Correct the astrometry against Gaia, compute the flux correction from Gaia and
+WFI photometry, and write the spectra of one star with and without the
+correction. The noise of the spectra (``rms_spectrum``, computed by
+``extract_spectra``) gives the errors of the synthetic magnitudes and the
+signal-to-noise check of the calibration stars.
+
+.. code-block:: python
+
+   from pySpecMUSE import gaia_bands, wfi_bands
+
+   field.correct_astrometry(reference="gaia", write_gaia=True)
+   field.compute_flux_correction(
+       [{"table": "gaia", "bands": gaia_bands(), "mag_range": (None, 16.5)},
+        {"table": "Trumpler14.VEGA", "name": "WFI", "bands": wfi_bands(),
+         "ra_col": "RA", "dec_col": "Dec"}],
+       read_gaia=True, max_sep_arcsec=0.5, fit_order=1)
+   field.write_spectra_fits(outdir="spectra/", stars=0,
+                            filename_template="spectrum_{id}_fluxcorr.fits")
+   field.write_spectra_fits(outdir="spectra/", stars=0, apply_flux_correction=False,
+                            filename_template="spectrum_{id}_nofluxcorr.fits")
+
+See :doc:`astrometry` for the registration of the coordinates, and
+:doc:`fluxcal` for the flux calibration, the selection of the calibration stars
+and the content of the FITS files.

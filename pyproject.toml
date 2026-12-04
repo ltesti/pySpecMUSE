@@ -40,5 +40,8 @@ Source = "https://github.com/ltesti/pySpecMUSE"
 [tool.setuptools]
 packages = ["pySpecMUSE"]
 
+[tool.setuptools.package-data]
+pySpecMUSE = ["data/*/*"]
+
 [tool.setuptools.dynamic]
 version = { attr = "pySpecMUSE._version.__version__" }

@@ -1,0 +1,10 @@
+Gaia (E)DR3 photometric passbands and zero points (version 2), as distributed
+by ESA at https://www.cosmos.esa.int/web/gaia/edr3-passbands (also CDS
+J/A+A/649/A3). The G, G_BP and G_RP passbands apply to both Gaia EDR3 and
+Gaia DR3 (https://www.cosmos.esa.int/web/gaia/dr3-passbands).
+
+Files are unmodified copies of GaiaEDR3_passbands_zeropoints_version2/.
+
+Reference: Riello M., De Angeli F., Evans D.W., et al. 2021, A&A 649, A3,
+"Gaia Early Data Release 3: Photometric content and validation".
+Credit: ESA/Gaia/DPAC.

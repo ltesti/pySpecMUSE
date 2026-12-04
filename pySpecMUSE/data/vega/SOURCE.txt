@@ -1,0 +1,13 @@
+Spectrum of Vega (alpha Lyr, HD 172167) from the HST CALSPEC database,
+file alpha_lyr_stis_012.fits (unmodified copy), downloaded from
+https://archive.stsci.edu/hlsps/reference-atlases/cdbs/current_calspec/
+
+Flux scale of Bohlin, Hubeny & Rauch 2020, AJ 160, 21; see also
+Bohlin & Gilliland 2004, AJ 127, 3508. Columns WAVELENGTH [Angstrom] and
+FLUX [erg s^-1 cm^-2 Angstrom^-1], 900 A - 300 micron.
+
+pySpecMUSE uses it to compute the Vega zero point of any filter curve
+(fluxcal.vega_zero_point), with Vega = 0 mag in all bands by default. With
+this convention the zero points of the Bessell B, V, R, I curves agree with
+the MUSE pipeline values (fluxcal.MUSE_VEGA_ZP) to 0.01-0.03 mag, the
+difference coming from the filter curves.

@@ -63,6 +63,7 @@ Usage (as a module)
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -73,7 +74,7 @@ import matplotlib.gridspec as gridspec
 
 import astropy.io.ascii as aio
 from astropy.io import fits
-from astropy.table import Table, Column
+from astropy.table import Table, Column, MaskedColumn
 from astropy.coordinates import SkyCoord
 import astropy.units as u
 from scipy.signal import argrelmin
@@ -168,6 +169,9 @@ GAIA_TABLES = {
 
 # columns present in gaia_source for every release from DR1 to DR3
 GAIA_DEFAULT_COLUMNS = ["source_id", "ra", "dec", "ref_epoch", "phot_g_mean_mag",
+                        "phot_bp_mean_mag", "phot_rp_mean_mag",
+                        "phot_g_mean_flux_over_error", "phot_bp_mean_flux_over_error",
+                        "phot_rp_mean_flux_over_error",
                         "parallax", "pmra", "pmdec"]
 
 
@@ -185,6 +189,109 @@ def gaia_table_name(release: str = "DR3") -> str:
     return GAIA_TABLES.get(rel, f"gaia{rel.lower()}.gaia_source")
 
 
+def gaia_release_code(release: str = "DR3") -> str:
+    """
+    Short code of a Gaia data release: 'DR3', 'dr3', 'Gaia DR3' and
+    'gaiadr3.gaia_source' all give 'DR3' ('gaiaedr3.gaia_source' gives 'EDR3').
+    """
+    rel = str(release).strip()
+    if "." in rel:
+        rel = rel.split(".")[0]
+    return rel.upper().replace("GAIA", "").replace(" ", "").replace("_", "")
+
+
+def gaia_table_filename(release: str, field, directory: str | None = None) -> str:
+    """
+    Name of the file holding the Gaia cone search of a MUSE field:
+    Gaia_<release code>_f<field>.fits (e.g. Gaia_DR3_f7.fits), in *directory*
+    if given.
+    """
+    name = f"Gaia_{gaia_release_code(release)}_f{field}.fits"
+    return name if directory is None else os.path.join(directory, name)
+
+
+def _fixed_width_strings(table: Table) -> None:
+    """
+    Replace in place the object-dtype columns holding strings with fixed-width
+    string columns.  The archive returns variable-length char fields (e.g.
+    designation, libname_gspphot) as object columns, which astropy cannot
+    write to FITS (format 'PnA()').  Masked or None entries become ''.
+    Object columns with non-string values (e.g. arrays) are left unchanged.
+    """
+    for name in table.colnames:
+        col = table[name]
+        if col.dtype.kind != "O":
+            continue
+        mask = np.zeros(len(col), dtype=bool) if getattr(col, "mask", None) is None \
+            else np.asarray(np.ma.getmaskarray(col))
+        values = list(np.ma.getdata(col))
+        mask |= np.array([v is None for v in values], dtype=bool)
+        good = [v for v, m in zip(values, mask) if not m]
+        if not all(isinstance(v, (str, bytes, np.str_, np.bytes_)) for v in good):
+            continue
+        strings = [("" if m else (v.decode() if isinstance(v, (bytes, np.bytes_)) else str(v)))
+                   for v, m in zip(values, mask)]
+        width = max([len(v) for v in strings] + [1])
+        data = np.array(strings, dtype=f"U{width}")
+        attrs = dict(name=name, unit=col.unit, description=col.info.description)
+        new = MaskedColumn(data, mask=mask, **attrs) if mask.any() else Column(data, **attrs)
+        table.replace_column(name, new)
+
+
+def write_gaia_table(table: Table, filename: str, release: str = "DR3",
+                     center: tuple | None = None, radius_deg: float | None = None,
+                     field=None, overwrite: bool = True) -> str:
+    """
+    Write the table returned by a Gaia cone search to a FITS binary table,
+    with all its rows and columns (units included).  The header records the
+    release, the archive table, the cone (CONE_RA, CONE_DEC, CONE_RAD in deg),
+    the field and the date of writing, so that the file can be read back with
+    read_gaia_table and checked against a later cone.
+    """
+    from datetime import datetime, timezone
+    try:
+        from ._version import __version__
+    except ImportError:     # run as a stand-alone script
+        __version__ = "unknown"
+    out = table.copy(copy_data=False)
+    _fixed_width_strings(out)
+    # the VOTable metadata of the archive result does not map onto FITS keywords
+    out.meta = {}
+    out.meta["EXTNAME"] = "GAIA"
+    out.meta["GAIAREL"] = gaia_release_code(release)
+    out.meta["GAIATAB"] = gaia_table_name(release)
+    if center is not None:
+        out.meta["CONE_RA"] = float(center[0])
+        out.meta["CONE_DEC"] = float(center[1])
+    if radius_deg is not None:
+        out.meta["CONE_RAD"] = float(radius_deg)
+    if field is not None:
+        out.meta["FIELD"] = str(field)
+    out.meta["NSOURCE"] = len(out)
+    out.meta["DATE"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
+    out.meta["ORIGIN"] = f"pySpecMUSE {__version__}"
+    out.write(filename, format="fits", overwrite=overwrite)
+    return filename
+
+
+def read_gaia_table(filename: str) -> Table:
+    """
+    Read a Gaia table written by write_gaia_table (or any FITS table with
+    'ra' and 'dec' columns).  The header keywords are in table.meta.
+    """
+    if not os.path.exists(filename):
+        raise FileNotFoundError(
+            f"Gaia table {filename} not found: run the Gaia query once with "
+            "write_gaia=True to create it")
+    import warnings
+    from astropy.units import UnitsWarning
+    with warnings.catch_warnings():
+        # Gaia units such as 'log(cm.s**-2)' (logg) are not FITS units: such
+        # columns are read with an unrecognized unit, which is harmless here
+        warnings.simplefilter("ignore", UnitsWarning)
+        return Table.read(filename, format="fits", character_as_bytes=False)
+
+
 def query_gaia(ra_center: float, dec_center: float, radius_deg: float,
                release: str = "DR3", columns: list[str] | None = None) -> Table:
     """
@@ -192,11 +299,17 @@ def query_gaia(ra_center: float, dec_center: float, radius_deg: float,
     *radius_deg* around (ra_center, dec_center), with an explicit ADQL query
     to the ESA Gaia archive (see query_gaia_dr3 for why ADQL is used).
 
+    *columns* is a list of column names (default GAIA_DEFAULT_COLUMNS) or an
+    ADQL select string, e.g. '*' for all the columns of gaia_source.
+
     Note: positions are at the Gaia reference epoch (column ref_epoch,
     J2016.0 for DR3/EDR3, J2015.5 for DR2), not propagated to another epoch.
     """
     table = gaia_table_name(release)
-    cols = ", ".join(columns if columns else GAIA_DEFAULT_COLUMNS)
+    if isinstance(columns, str):
+        cols = columns          # e.g. '*' for all the columns of gaia_source
+    else:
+        cols = ", ".join(columns if columns else GAIA_DEFAULT_COLUMNS)
     adql = f"""
     SELECT {cols}
     FROM {table}

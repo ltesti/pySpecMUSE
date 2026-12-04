@@ -1,0 +1,21 @@
+Transmission curves of the ESO/MPG 2.2m Wide Field Imager (WFI, La Silla)
+broad-band filters, from the SVO Filter Profile Service
+(http://svo2.cab.inta-csic.es/theory/fps/; Rodrigo et al. 2012, 2020),
+which takes them from the ESO WFI filter pages
+(http://www.eso.org/sci/facilities/lasilla/instruments/wfi/inst/filters/).
+
+  WFI_V_ESO843.dat          LaSilla/WFI.ESO843         V/89     full response
+  WFI_Rc_ESO844.dat         LaSilla/WFI.ESO844         Rc/162   full response
+  WFI_I_ESO879.dat          LaSilla/WFI.ESO879         I/203    full response
+  WFI_V_ESO843_filter.dat   LaSilla/WFI.ESO843_filter  V/89     filter only
+  WFI_Rc_ESO844_filter.dat  LaSilla/WFI.ESO844_filter  Rc/162   filter only
+  WFI_I_ESO879_filter.dat   LaSilla/WFI.ESO879_filter  I/203    filter only
+
+"full response" = filter x telescope and instrument optics x CCD quantum
+efficiency (the response to use for synthetic photometry); "filter only" =
+the filter transmission alone, as in the ESO filter files. Two columns:
+wavelength [Angstrom], throughput [fraction]. Files unmodified from SVO.
+
+These are the V, R and I filters of the WFI photometry of Trumpler 14
+(catalogue Trumpler14.VEGA, Beccari et al. 2015), used by
+fluxcal.wfi_bands.

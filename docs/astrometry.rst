@@ -23,6 +23,35 @@ To repeat the correction using the same Gaia results, pass
 positions are used at their reference epoch (J2016.0 for DR3) without
 proper-motion propagation to the observation epoch.
 
+Save and reuse the Gaia query
+-----------------------------
+
+With ``write_gaia=True`` the whole table returned by the Gaia cone search,
+with all its rows and columns, is written to a FITS table named
+``Gaia_<release>_f<field>.fits``, for example ``Gaia_DR3_f7.fits`` for
+field 7. It goes to ``gaia_dir``, which defaults to the ``datadir`` of the
+pointing. With ``read_gaia=True`` that file is read instead of querying the
+archive, so the correction can be repeated offline.
+
+.. code-block:: python
+
+   # query once, keeping every column of gaia_source, and save the result
+   field.correct_astrometry(reference="gaia", gaia_release="DR3",
+                            gaia_columns="*", write_gaia=True)
+
+   # later, without network access
+   field.correct_astrometry(reference="gaia", gaia_release="DR3", read_gaia=True)
+
+By default the query returns the columns listed in
+``vista_gaia_astrocorr.GAIA_DEFAULT_COLUMNS``; ``gaia_columns="*"`` asks for
+all the columns of the release's ``gaia_source`` table. The header of the
+file records the release (``GAIAREL``), the archive table (``GAIATAB``), the
+cone centre and radius in degrees (``CONE_RA``, ``CONE_DEC``, ``CONE_RAD``),
+the field and the date of the query. When the file is read, a warning is
+issued if it holds another release or if its cone does not cover the cone
+needed for the current star list. ``gaia_catalog`` also accepts the name of
+any FITS table on disk.
+
 Match against Gaia-registered VISTA
 -----------------------------------
 

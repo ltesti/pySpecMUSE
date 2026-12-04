@@ -43,3 +43,6 @@ from .CubeMUSE import CubeMUSE
 from .StarMUSE import StarMUSE
 from .star_plots import plot_star
 from .lines import line_integral, lineplot, known_lines
+from .fluxcal import (read_filter_curve, make_band, gaia_bands, wfi_bands, vega_zero_point,
+                      read_photometric_catalog, MUSE_VEGA_ZP)
+from .spectra_io import write_star_fits
